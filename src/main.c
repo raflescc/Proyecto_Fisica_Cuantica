@@ -1,44 +1,40 @@
 #include "simulation.h"
 #include "visualization.h"
+#include "menu.h"
 
-#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #define STEPS_PER_FRAME 20
 
-int main(int argc, char *argv[])
+int main(void)
 {
-    if (argc != 3) {
-        fprintf(stderr, "Uso: %s V0 a\n", argv[0]);
+    Visualization vis = {0};
+
+    /* Inicializar la interfaz */
+    if (!visualization_init(&vis)) {
+        fprintf(stderr, "Error al inicializar la interfaz.\n");
         return EXIT_FAILURE;
     }
 
-    char *end_V0;
-    char *end_a;
+    /* Obtener los parametros desde el menu */
+    double V0;
+    double a;
 
-    double V0 = strtod(argv[1], &end_V0);
-    double a = strtod(argv[2], &end_a);
-
-    if (*end_V0 != '\0' || *end_a != '\0' ||
-        !isfinite(V0) || !isfinite(a)) {
-
-        fprintf(stderr, "Error: parametros numericos no validos.\n");
-        return EXIT_FAILURE;
+    if (!menu_configure(&vis, &V0, &a)) {
+        visualization_destroy(&vis);
+        return EXIT_SUCCESS;
     }
 
+    /* Inicializar la simulacion */
     Simulation sim = {0};
 
     if (!simulation_init(&sim, V0, a)) {
         fprintf(stderr, "Error al inicializar la simulacion.\n");
-        return EXIT_FAILURE;
-    }
 
-    Visualization vis = {0};
-
-    if (!visualization_init(&vis)) {
-        simulation_destroy(&sim);
+        visualization_destroy(&vis);
         fftw_cleanup();
+
         return EXIT_FAILURE;
     }
 
@@ -48,9 +44,13 @@ int main(int argc, char *argv[])
     printf("Simulacion iniciada\n");
     printf("V0: %.4f\n", V0);
     printf("a:  %.4f\n", a);
-    printf("Probabilidad inicial: %.12f\n",
-           simulation_norm(&sim));
 
+    printf(
+        "Probabilidad inicial: %.12f\n",
+        simulation_norm(&sim)
+    );
+
+    /* Bucle principal */
     while (vis.running) {
 
         visualization_handle_events(&vis);
@@ -75,12 +75,17 @@ int main(int argc, char *argv[])
     }
 
     printf("\nSimulacion finalizada.\n");
-    printf("Tiempo alcanzado: %.3f\n", sim.time);
-    printf("Probabilidad final: %.12f\n",
-           simulation_norm(&sim));
 
-    visualization_destroy(&vis);
+    printf("Tiempo alcanzado: %.3f\n", sim.time);
+
+    printf(
+        "Probabilidad final: %.12f\n",
+        simulation_norm(&sim)
+    );
+
+    /* Liberar recursos */
     simulation_destroy(&sim);
+    visualization_destroy(&vis);
 
     fftw_cleanup();
 

@@ -10,7 +10,8 @@ TARGET = schrodinger
 
 SRC = src/main.c \
       src/simulation.c \
-      src/visualization.c
+      src/visualization.c \
+      src/menu.c
 
 OBJ = $(SRC:.c=.o)
 
