@@ -17,77 +17,145 @@ int main(void)
         return EXIT_FAILURE;
     }
 
-    /* Obtener los parametros desde el menu */
-    double V0;
-    double a;
+    /* Valores iniciales del menu */
+    double V0 = 5.0;
+    double a = 5.0;
 
-    if (!menu_configure(&vis, &V0, &a)) {
-        visualization_destroy(&vis);
-        return EXIT_SUCCESS;
-    }
+    int exit_status = EXIT_SUCCESS;
 
-    /* Inicializar la simulacion */
-    Simulation sim = {0};
-
-    if (!simulation_init(&sim, V0, a)) {
-        fprintf(stderr, "Error al inicializar la simulacion.\n");
-
-        visualization_destroy(&vis);
-        fftw_cleanup();
-
-        return EXIT_FAILURE;
-    }
-
-    const size_t total_steps =
-        (size_t)(SIM_TOTAL_TIME / SIM_DT);
-
-    printf("Simulacion iniciada\n");
-    printf("V0: %.4f\n", V0);
-    printf("a:  %.4f\n", a);
-
-    printf(
-        "Probabilidad inicial: %.12f\n",
-        simulation_norm(&sim)
-    );
-
-    /* Bucle principal */
+    /*
+     * Bucle principal:
+     * permite configurar y ejecutar varias simulaciones.
+     */
     while (vis.running) {
 
-        visualization_handle_events(&vis);
-
-        if (!vis.running)
+        /* Obtener los parametros desde el menu */
+        if (!menu_configure(&vis, &V0, &a))
             break;
 
-        if (!vis.paused && sim.step < total_steps) {
+        /* Crear una nueva simulacion */
+        Simulation sim = {0};
 
-            for (int i = 0; i < STEPS_PER_FRAME; i++) {
+        if (!simulation_init(&sim, V0, a)) {
+            fprintf(
+                stderr,
+                "Error al inicializar la simulacion.\n"
+            );
 
-                if (sim.step >= total_steps)
-                    break;
+            simulation_destroy(&sim);
 
-                simulation_step(&sim);
-            }
+            exit_status = EXIT_FAILURE;
+            break;
         }
 
-        visualization_draw(&vis, &sim);
+        const size_t total_steps =
+            (size_t)(SIM_TOTAL_TIME / SIM_DT);
 
-        SDL_Delay(16);
+        printf("\nSimulacion iniciada\n");
+        printf("V0: %.4f\n", V0);
+        printf("a:  %.4f\n", a);
+
+        printf(
+            "Probabilidad inicial: %.12f\n",
+            simulation_norm(&sim)
+        );
+
+        vis.paused = false;
+        vis.restart_requested = false;
+        vis.menu_requested = false;
+
+        bool return_to_menu = false;
+
+        /* Bucle de ejecucion de la simulacion */
+        while (vis.running && !return_to_menu) {
+
+            visualization_handle_events(&vis);
+
+            if (!vis.running)
+                break;
+
+            /* Regresar al menu */
+            if (vis.menu_requested) {
+                return_to_menu = true;
+                break;
+            }
+
+            /* Reiniciar la simulacion */
+            if (vis.restart_requested) {
+
+                printf("\nReiniciando simulacion...\n");
+
+                simulation_destroy(&sim);
+                sim = (Simulation){0};
+
+                if (!simulation_init(&sim, V0, a)) {
+                    fprintf(
+                        stderr,
+                        "Error al reiniciar la simulacion.\n"
+                    );
+
+                    simulation_destroy(&sim);
+
+                    exit_status = EXIT_FAILURE;
+                    vis.running = false;
+                    break;
+                }
+
+                vis.paused = false;
+                vis.restart_requested = false;
+
+                printf(
+                    "Probabilidad inicial: %.12f\n",
+                    simulation_norm(&sim)
+                );
+
+                continue;
+            }
+
+            /* Avanzar la simulacion */
+            if (!vis.paused && sim.step < total_steps) {
+
+                for (int i = 0; i < STEPS_PER_FRAME; i++) {
+
+                    if (sim.step >= total_steps)
+                        break;
+
+                    simulation_step(&sim);
+                }
+            }
+
+            /* Actualizar las graficas */
+            visualization_draw(&vis, &sim);
+
+            SDL_Delay(16);
+        }
+
+        /* Mostrar los resultados de esta ejecucion */
+        printf("\nSimulacion finalizada.\n");
+
+        printf(
+            "Tiempo alcanzado: %.3f\n",
+            sim.time
+        );
+
+        printf(
+            "Probabilidad final: %.12f\n",
+            simulation_norm(&sim)
+        );
+
+        /* Liberar los recursos de la simulacion */
+        simulation_destroy(&sim);
+
+        /*
+         * Si se solicito regresar al menu,
+         * el bucle exterior volvera a mostrarlo.
+         */
     }
 
-    printf("\nSimulacion finalizada.\n");
-
-    printf("Tiempo alcanzado: %.3f\n", sim.time);
-
-    printf(
-        "Probabilidad final: %.12f\n",
-        simulation_norm(&sim)
-    );
-
-    /* Liberar recursos */
-    simulation_destroy(&sim);
+    /* Liberar los recursos de SDL2 */
     visualization_destroy(&vis);
 
     fftw_cleanup();
 
-    return EXIT_SUCCESS;
+    return exit_status;
 }

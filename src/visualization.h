@@ -16,6 +16,9 @@ typedef struct {
 
     bool running;
     bool paused;
+
+    bool restart_requested;
+    bool menu_requested;
 } Visualization;
 
 /* Inicializa SDL2 y crea la ventana */

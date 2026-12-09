@@ -262,8 +262,22 @@ bool menu_configure(
     if (!vis || !V0 || !a)
         return false;
 
-    char V0_text[INPUT_SIZE] = "5";
-    char a_text[INPUT_SIZE] = "5";
+    char V0_text[INPUT_SIZE];
+    char a_text[INPUT_SIZE];
+
+    snprintf(
+        V0_text,
+        sizeof(V0_text),
+        "%.6g",
+        isfinite(*V0) ? *V0 : 5.0
+    );
+
+    snprintf(
+        a_text,
+        sizeof(a_text),
+        "%.6g",
+        isfinite(*a) ? *a : 5.0
+    );
 
     char message[128] = "";
 

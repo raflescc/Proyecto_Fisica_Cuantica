@@ -651,20 +651,40 @@ error:
 /* Procesamiento de eventos */
 void visualization_handle_events(Visualization *vis)
 {
+    if (!vis)
+        return;
+
     SDL_Event event;
 
     while (SDL_PollEvent(&event)) {
 
-        if (event.type == SDL_QUIT)
+        if (event.type == SDL_QUIT) {
             vis->running = false;
+            break;
+        }
 
-        if (event.type == SDL_KEYDOWN) {
+        if (event.type == SDL_KEYDOWN && !event.key.repeat) {
 
-            if (event.key.keysym.sym == SDLK_ESCAPE)
+            SDL_Keycode key = event.key.keysym.sym;
+
+            if (key == SDLK_ESCAPE) {
                 vis->running = false;
+                break;
+            }
 
-            if (event.key.keysym.sym == SDLK_SPACE)
+            else if (key == SDLK_SPACE) {
                 vis->paused = !vis->paused;
+            }
+
+            else if (key == SDLK_r) {
+                vis->restart_requested = true;
+                break;
+            }
+
+            else if (key == SDLK_m) {
+                vis->menu_requested = true;
+                break;
+            }
         }
     }
 }
@@ -680,13 +700,28 @@ void visualization_draw(
 
     char information[128];
 
+    const size_t total_steps =
+        (size_t)(SIM_TOTAL_TIME / SIM_DT);
+
+    const char *status;
+
+    if (sim->step >= total_steps) {
+        status = "FINALIZADA";
+    }
+    else if (vis->paused) {
+        status = "PAUSADO";
+    }
+    else {
+        status = "EJECUTANDO";
+    }
+
     snprintf(
         information,
         sizeof(information),
         "Tiempo: %.3f | Paso: %zu | %s",
         sim->time,
         sim->step,
-        vis->paused ? "PAUSADO" : "EJECUTANDO"
+        status
     );
 
     SDL_SetWindowTitle(
@@ -877,7 +912,7 @@ void visualization_draw(
     /* Controles */
     draw_text(
         vis,
-        "ESPACIO: pausar/reanudar     ESC: salir",
+        "ESPACIO: pausar/reanudar     R: reiniciar     M: menu     ESC: salir",
         450,
         690,
         COLOR_TEXT
