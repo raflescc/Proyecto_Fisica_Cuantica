@@ -48,6 +48,8 @@ int main(void)
             exit_status = EXIT_FAILURE;
             break;
         }
+        
+        visualization_set_density_scale(&vis, &sim);
 
         const size_t total_steps =
             (size_t)(SIM_TOTAL_TIME / SIM_DT);
@@ -104,6 +106,8 @@ int main(void)
                     vis.running = false;
                     break;
                 }
+                
+                visualization_set_density_scale(&vis, &sim);
                 
                 /* Restablecer la comprobacion de probabilidad */
                 initial_norm = simulation_norm(&sim);

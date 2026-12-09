@@ -318,7 +318,8 @@ static void draw_potential_y_axis(
     int x,
     int y,
     int height,
-    double max_potential
+    double max_potential,
+    double potential_value
 )
 {
     char label[32];
@@ -332,21 +333,16 @@ static void draw_potential_y_axis(
     int upper = center - (int)offset;
     int lower = center + (int)offset;
 
-    snprintf(
-        label,
-        sizeof(label),
-        "+%.2f",
-        max_potential
-    );
-
+    /* Etiqueta del potencial */
     draw_text(
         vis,
-        label,
+        "V",
         x + 8,
-        upper - 8,
+        y - 25,
         COLOR_POTENTIAL
     );
 
+    /* Valor cero */
     draw_text(
         vis,
         "0",
@@ -355,28 +351,40 @@ static void draw_potential_y_axis(
         COLOR_POTENTIAL
     );
 
-    snprintf(
-        label,
-        sizeof(label),
-        "-%.2f",
-        max_potential
-    );
+    if (potential_value > 0.0) {
 
-    draw_text(
-        vis,
-        label,
-        x + 8,
-        lower - 8,
-        COLOR_POTENTIAL
-    );
+        snprintf(
+            label,
+            sizeof(label),
+            "+%.2f",
+            max_potential
+        );
 
-    draw_text(
-        vis,
-        "V",
-        x + 8,
-        y - 25,
-        COLOR_POTENTIAL
-    );
+        draw_text(
+            vis,
+            label,
+            x + 8,
+            upper - 8,
+            COLOR_POTENTIAL
+        );
+
+    } else if (potential_value < 0.0) {
+
+        snprintf(
+            label,
+            sizeof(label),
+            "-%.2f",
+            max_potential
+        );
+
+        draw_text(
+            vis,
+            label,
+            x + 8,
+            lower - 8,
+            COLOR_POTENTIAL
+        );
+    }
 }
 
 /* Calcula el valor absoluto maximo del potencial */
@@ -453,6 +461,18 @@ static double get_max_density(const Simulation *sim)
     }
 
     return maximum;
+}
+
+/* Establece una escala fija para la densidad */
+void visualization_set_density_scale(
+    Visualization *vis,
+    const Simulation *sim
+)
+{
+    if (!vis || !sim || !sim->psi)
+        return;
+
+    vis->density_scale = get_max_density(sim) * 1.10;
 }
 
 /* Dibuja |Psi|^2 */
@@ -790,7 +810,8 @@ void visualization_draw(
         graph_x + graph_width,
         top_y,
         top_height,
-        get_max_potential(sim)
+        get_max_potential(sim),
+        sim->potential[sim->n / 2]
     );
 
     draw_wave_curve(
@@ -837,10 +858,10 @@ void visualization_draw(
     const int bottom_y = 455;
     const int bottom_height = 160;
 
-    double max_density = get_max_density(sim);
+    double max_density = vis->density_scale;
 
-    /* Margen superior para que la curva no toque el marco */
-    max_density *= 1.10;
+    if (max_density <= 0.0)
+        max_density = get_max_density(sim) * 1.10;
 
     draw_text(
         vis,
@@ -879,7 +900,8 @@ void visualization_draw(
         graph_x + graph_width,
         bottom_y,
         bottom_height,
-        get_max_potential(sim)
+        get_max_potential(sim),
+        sim->potential[sim->n / 2]
     );
 
     draw_density_curve(

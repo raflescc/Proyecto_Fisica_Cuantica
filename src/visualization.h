@@ -14,6 +14,8 @@ typedef struct {
 
     SDL_Point *points;
 
+    double density_scale;
+
     bool running;
     bool paused;
 
@@ -35,5 +37,11 @@ void visualization_draw(
 
 /* Libera los recursos de SDL2 */
 void visualization_destroy(Visualization *vis);
+
+/* Establece la escala de densidad a partir del estado inicial */
+void visualization_set_density_scale(
+    Visualization *vis,
+    const Simulation *sim
+);
 
 #endif
