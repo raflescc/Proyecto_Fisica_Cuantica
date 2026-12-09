@@ -4,6 +4,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <math.h>
 
 #define STEPS_PER_FRAME 20
 
@@ -55,9 +56,12 @@ int main(void)
         printf("V0: %.4f\n", V0);
         printf("a:  %.4f\n", a);
 
+        double initial_norm = simulation_norm(&sim);
+        size_t last_norm_report = 0;
+
         printf(
             "Probabilidad inicial: %.12f\n",
-            simulation_norm(&sim)
+            initial_norm
         );
 
         vis.paused = false;
@@ -100,6 +104,10 @@ int main(void)
                     vis.running = false;
                     break;
                 }
+                
+                /* Restablecer la comprobacion de probabilidad */
+                initial_norm = simulation_norm(&sim);
+                last_norm_report = 0;
 
                 vis.paused = false;
                 vis.restart_requested = false;
@@ -122,6 +130,25 @@ int main(void)
 
                     simulation_step(&sim);
                 }
+            }
+            
+            /* Comprobacion periodica de la probabilidad */
+            if (
+                sim.step - last_norm_report >= 1000 ||
+                (sim.step == total_steps && last_norm_report != total_steps)
+            ) {
+                double current_norm = simulation_norm(&sim);
+
+                printf(
+                    "t = %.3f | P(t) = %.12f | Error = %.3e\n",
+                    sim.time,
+                    current_norm,
+                    fabs(current_norm - initial_norm)
+                );
+
+                fflush(stdout);
+
+                last_norm_report = sim.step;
             }
 
             /* Actualizar las graficas */
