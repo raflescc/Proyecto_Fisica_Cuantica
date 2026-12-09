@@ -161,8 +161,13 @@ int main(void)
             SDL_Delay(16);
         }
 
-        /* Mostrar los resultados de esta ejecucion */
-        printf("\nSimulacion finalizada.\n");
+        /* Mostrar el estado de la ejecucion */
+        if (sim.step >= total_steps) {
+            printf("\nSimulacion finalizada.\n");
+        }
+        else {
+            printf("\nSimulacion interrumpida.\n");
+        }
 
         printf(
             "Tiempo alcanzado: %.3f\n",

@@ -12,7 +12,6 @@
 #define WINDOW_HEIGHT 720
 
 static const SDL_Color COLOR_BACKGROUND = {18, 20, 28, 255};
-static const SDL_Color COLOR_PANEL      = {27, 30, 41, 255};
 static const SDL_Color COLOR_BORDER     = {90, 100, 125, 255};
 static const SDL_Color COLOR_ACTIVE     = {70, 170, 255, 255};
 static const SDL_Color COLOR_TEXT       = {230, 232, 240, 255};

@@ -1,0 +1,8 @@
+# Ejecutable
+schrodinger
+
+# Archivos objeto
+*.o
+
+# Resultados de simulaciones
+evolution.csv
